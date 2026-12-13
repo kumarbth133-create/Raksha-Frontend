@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { apiUrl } from "../api.js";
 
 function SOSButton() {
   const [location, setLocation] = useState(null);
@@ -27,7 +28,7 @@ function SOSButton() {
         setLocation(loc);
 
         try {
-          const response = await fetch("/api/send-sos", {
+          const response = await fetch(apiUrl("/api/send-sos"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(loc),
@@ -86,7 +87,7 @@ function SOSButton() {
           };
           setLocation(loc);
           try {
-            await fetch("/api/update-location", {
+            await fetch(apiUrl("/api/update-location"), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(loc),

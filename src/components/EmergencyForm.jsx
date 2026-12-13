@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { apiUrl } from "../api.js";
 
 function EmergencyForm() {
   const [name, setName] = useState("");
@@ -16,7 +17,7 @@ function EmergencyForm() {
 
   const fetchContacts = async () => {
     try {
-      const res = await fetch("/api/contacts");
+      const res = await fetch(apiUrl("/api/contacts"));
       const data = await res.json();
       if (data.success) setContacts(data.contacts);
     } catch (err) {
@@ -30,7 +31,7 @@ function EmergencyForm() {
     setMessage({ text: "", type: "" });
 
     try {
-      const res = await fetch("/api/add-contact", {
+      const res = await fetch(apiUrl("/api/add-contact"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, phone, email, relationship, whatsappOptIn }),
@@ -54,7 +55,7 @@ function EmergencyForm() {
 
   const deleteContact = async (id) => {
     try {
-      const res = await fetch(`/api/contacts/${id}`, { method: "DELETE" });
+      const res = await fetch(apiUrl(`/api/contacts/${id}`), { method: "DELETE" });
       const data = await res.json();
       if (data.success) setContacts(contacts.filter((c) => c._id !== id));
     } catch (err) {
@@ -64,7 +65,7 @@ function EmergencyForm() {
 
   const updateWhatsAppOptIn = async (id, optedIn) => {
     try {
-      const res = await fetch(`/api/contacts/${id}/whatsapp-opt-in`, {
+      const res = await fetch(apiUrl(`/api/contacts/${id}/whatsapp-opt-in`), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ whatsappOptIn: optedIn }),
