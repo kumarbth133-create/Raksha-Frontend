@@ -12,6 +12,12 @@ function SOSButton() {
     setSending(true);
     setMessage("");
 
+    if (!navigator.geolocation) {
+      setMessage("❌ This browser does not support location access.");
+      setSending(false);
+      return;
+    }
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const loc = {
@@ -28,16 +34,24 @@ function SOSButton() {
           });
 
           const data = await response.json();
-          if (data.success) {
-            const d = data.details;
-            const parts = [];
-            if (d.smsSentTo?.length) parts.push(`📱 SMS → ${d.smsSentTo.join(", ")}`);
-            if (d.callMadeTo?.length) parts.push(`📞 Called → ${d.callMadeTo.join(", ")}`);
-            if (d.emailSentTo?.length) parts.push(`📧 Email → ${d.emailSentTo.join(", ")}`);
-            setMessage("🚨 SOS Sent!\n" + (parts.length ? parts.join("\n") : "Help is on the way."));
-          } else {
-            setMessage("❌ Error: " + data.message);
+          const d = data.details;
+          if (!response.ok || !data.success) {
+            const errors = d?.errors?.length ? `\n${d.errors.join("\n")}` : "";
+            setMessage(`❌ ${data.message || "SOS could not be delivered."}${errors}`);
+            return;
           }
+
+          const parts = [];
+          if (d.whatsappSentTo?.length) parts.push(`💬 WhatsApp alert queued → ${d.whatsappSentTo.join(", ")}`);
+          if (d.whatsappSkipped) parts.push(`ℹ️ WhatsApp skipped for ${d.whatsappSkipped} contact(s) without opt-in`);
+          const whatsappErrors = d.errors?.filter((error) => error.startsWith("WhatsApp to ")) || [];
+          if (whatsappErrors.length) parts.push(`❌ WhatsApp failed:\n${whatsappErrors.join("\n")}`);
+          const otherErrors = d.errors?.filter((error) => !error.startsWith("WhatsApp to ")) || [];
+          if (otherErrors.length) parts.push(otherErrors.join("\n"));
+          const heading = d.whatsappSentTo?.length
+            ? "✅ WhatsApp accepted by Twilio (delivery pending)"
+            : d.status === "partial" ? "⚠️ SOS partially sent" : "🚨 SOS Sent!";
+          setMessage(`${heading}\n${parts.join("\n") || "No delivery confirmation received."}`);
         } catch (err) {
           setMessage("❌ Network error. Is the backend running?");
           console.error(err);
@@ -45,10 +59,16 @@ function SOSButton() {
           setSending(false);
         }
       },
-      () => {
-        setMessage("❌ Location permission denied. Please allow location access.");
+      (error) => {
+        const reason = error.code === 1
+          ? "Location permission denied. Please allow location access."
+          : error.code === 3
+            ? "Location request timed out. Please try again."
+            : "Current location is unavailable. Check your device location settings.";
+        setMessage(`❌ ${reason}`);
         setSending(false);
-      }
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
     );
   };
 
@@ -113,7 +133,7 @@ function SOSButton() {
       )}
 
       {message && (
-        <p style={{ whiteSpace: "pre-line", marginTop: "10px", color: message.startsWith("🚨") ? "green" : "red" }}>
+        <p style={{ whiteSpace: "pre-line", marginTop: "10px", color: message.startsWith("🚨") || message.startsWith("✅") ? "green" : "red" }}>
           {message}
         </p>
       )}
